@@ -6,3 +6,5 @@ if uploaded_file is not None:
     with open("uploaded.pdf","wb") as f:
         f.write(uploaded_file.getbuffer())
     st.write("File saved")
+user=st.chat_input("msg")
+bot=st.chat_input("bot.msg")

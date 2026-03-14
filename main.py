@@ -1,3 +1,5 @@
+import streamlit as st
+
 from pdfload import extract_text
 from chunking import create_chunks
 from llm import llm
@@ -6,23 +8,32 @@ from query import create_query
 from store_vector_dB import store_vectors
 from similarity_search import similarity_search
 from context_injection import build_prompt
-# 1️⃣ Extract text from PDF
-text = extract_text("uploaded.pdf")
-# 2️⃣ Create chunks
-chunks = create_chunks(text)
-# 3️⃣ Create embeddings
-embeddings = embed_chunks(chunks)
-# 4️⃣ Store in vector DB
-collection = store_vectors(chunks, embeddings)
-# 5️⃣ User query
-query = input("Ask a question: ")
-# 6️⃣ Query embedding
-query_embedding = create_query(query)
-# 7️⃣ Similarity search
-results = similarity_search(collection, query_embedding)
-# 8️⃣ Context injection
-while(True):
+st.title("📄 PDF RAG Project")
+uploaded_file = st.file_uploader("Upload PDF", type="pdf")
+if uploaded_file is not None and "collection" not in st.session_state:
+    with open("uploaded.pdf", "wb") as f:
+        f.write(uploaded_file.getbuffer())
+    st.success("PDF uploaded successfully")
+
+    text = extract_text("uploaded.pdf")
+    chunks = create_chunks(text)
+    embeddings = embed_chunks(chunks)
+    collection = store_vectors(chunks, embeddings)
+    st.session_state.collection = collection
+    st.write("PDF processed and stored in Vector DB")
+query = st.chat_input("Ask something about the PDF")
+
+if query and "collection" in st.session_state:
+
+    st.chat_message("user").write(query)
+    query_embedding = create_query(query)
+    results = similarity_search(
+        st.session_state.collection,
+        query_embedding
+    )
+
     prompt = build_prompt(query, results)
-    res=llm.invoke(prompt)
-    print("\nPrompt sent to LLM:\n")
-    print(res)
+
+    response = llm.invoke(prompt)
+
+    st.chat_message("assistant").write(response)
